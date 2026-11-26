@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  font-family: Inter, sans-serif;
+  background: #12100e;
+  color: #f4efea;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse 75% 42% at 50% -12%, rgba(217, 179, 140, 0.14), transparent 76%),
+    #12100e;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+@layer components {
+  .glass-panel {
+    @apply border backdrop-blur-md;
+    background: rgba(28, 24, 21, 0.78);
+    border-color: rgba(235, 224, 212, 0.12);
+  }
+}

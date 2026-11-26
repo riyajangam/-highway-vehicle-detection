@@ -1,0 +1,15 @@
+rtsp: yes
+rtspAddress: :8554
+protocols: [tcp]
+
+hls: yes
+hlsAddress: :8888
+hlsAlwaysRemux: yes
+
+webrtc: yes
+webrtcAddress: :8889
+
+paths:
+  traffic:
+    source: publisher
+    sourceProtocol: tcp

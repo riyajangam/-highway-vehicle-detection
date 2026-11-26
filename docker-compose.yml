@@ -1,0 +1,138 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vehicle-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-vehicle_analytics}
+      POSTGRES_USER: ${PGUSER:-vehicle}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?Set PGPASSWORD in the root .env file}
+    ports:
+      - "5432:5432"
+    networks:
+      - vehicle-net
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-vehicle} -d ${PGDATABASE:-vehicle_analytics}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    container_name: mediamtx
+    restart: unless-stopped
+    volumes:
+      - ./mediamtx/mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "8554:8554"
+      - "8888:8888"
+      - "8889:8889"
+    networks:
+      - vehicle-net
+
+  backend-api:
+    build:
+      context: ./backend-api
+    container_name: vehicle-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 3001
+      DATABASE_URL: ${DATABASE_URL:-}
+      PGHOST: postgres
+      PGPORT: ${PGPORT:-5432}
+      PGDATABASE: ${PGDATABASE:-vehicle_analytics}
+      PGUSER: ${PGUSER:-vehicle}
+      PGPASSWORD: ${PGPASSWORD:?Set PGPASSWORD in the root .env file}
+    ports:
+      - "3001:3001"
+    networks:
+      - vehicle-net
+
+  ffmpeg:
+    image: linuxserver/ffmpeg:latest
+    container_name: traffic-publisher
+    restart: unless-stopped
+    depends_on:
+      mediamtx:
+        condition: service_started
+    volumes:
+      - ./media:/media:ro
+    networks:
+      - vehicle-net
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - >-
+        while true; do
+        ffmpeg -re -stream_loop -1 -i /media/traffic.mp4
+        -an -c:v libx264 -preset veryfast -tune zerolatency
+        -pix_fmt yuv420p -g 50 -f rtsp -rtsp_transport tcp
+        rtsp://mediamtx:8554/traffic;
+        sleep 2;
+        done
+
+  deepstream:
+    build:
+      context: ./deepstream-pipeline
+    container_name: vehicle-deepstream
+    profiles: ["gpu"]
+    runtime: nvidia
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mediamtx:
+        condition: service_started
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-}
+      PGHOST: postgres
+      PGPORT: ${PGPORT:-5432}
+      PGDATABASE: ${PGDATABASE:-vehicle_analytics}
+      PGUSER: ${PGUSER:-vehicle}
+      PGPASSWORD: ${PGPASSWORD:?Set PGPASSWORD in the root .env file}
+      RTSP_URL: rtsp://mediamtx:8554/traffic
+      DEEPSTREAM_SINK: fakesink
+    volumes:
+      - ./deepstream-pipeline:/opt/deepstream-pipeline:ro
+      - ./models:/opt/models:ro
+    networks:
+      - vehicle-net
+    gpus: all
+
+  cpu-pipeline:
+    build:
+      context: ./deepstream-pipeline
+      dockerfile: Dockerfile.cpu
+    container_name: vehicle-cpu-pipeline
+    profiles: ["cpu"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mediamtx:
+        condition: service_started
+    environment:
+      RTSP_URL: rtsp://mediamtx:8554/traffic
+      DATABASE_URL: ${DATABASE_URL:-}
+      PGHOST: postgres
+      PGPORT: ${PGPORT:-5432}
+      PGDATABASE: ${PGDATABASE:-vehicle_analytics}
+      PGUSER: ${PGUSER:-vehicle}
+      PGPASSWORD: ${PGPASSWORD:?Set PGPASSWORD in the root .env file}
+      COUNTING_LINE_Y: 540
+    volumes:
+      - ./deepstream-pipeline:/opt/deepstream-pipeline:ro
+    networks:
+      - vehicle-net
+
+networks:
+  vehicle-net:
+    driver: bridge
+
+volumes:
+  postgres-data:

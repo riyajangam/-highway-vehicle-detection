@@ -1,0 +1,8 @@
+[tracker]
+enabled=1
+tracker-width=960
+tracker-height=544
+gpu-id=0
+ll-lib-file=/opt/nvidia/deepstream/deepstream/lib/libnvds_nvmultiobjecttracker.so
+ll-config-file=/opt/models/ds_tracker_config.txt
+tracking-surface-type=0

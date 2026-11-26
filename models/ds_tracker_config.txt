@@ -1,0 +1,23 @@
+%YAML:1.0
+BaseConfig:
+  minDetectorConfidence: 0.2
+TargetManagement:
+  maxTargetsPerStream: 300
+  preserveConfirmed: True
+  preservePast: True
+  maxShadowTrackingAge: 30
+  probationAge: 3
+  minTrackConfidence: 0.2
+  minVisiblity4Tracking: 0.6
+  minIou4Replication: 0.2
+TrajectoryManagement:
+  useUniqueIdForTarget: True
+  trackPredictedState: True
+DataAssociator:
+  dataAssociatorType: 0
+  minIou: 0.1
+  maxIouDistance: 0.9
+  covWeight: 0.1
+  clearanceCost: 0.1
+StateEstimator:
+  stateEstimatorType: 1

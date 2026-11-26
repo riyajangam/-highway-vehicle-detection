@@ -1,0 +1,12 @@
+﻿node_modules/
+frontend-dashboard/dist/
+bin/
+mediamtx/mediamtx.exe
+media/*.mp4
+models/*.engine
+*.pt
+.env
+.bolt/
+__pycache__/
+*.py[cod]
+/mediamtx/auto.key

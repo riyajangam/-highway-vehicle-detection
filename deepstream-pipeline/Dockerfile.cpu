@@ -1,0 +1,14 @@
+FROM python:3.11-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 libglib2.0-0 ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/deepstream-pipeline
+COPY requirements-cpu.txt ./
+RUN python -m pip install --no-cache-dir -r requirements-cpu.txt
+COPY cpu_pipeline.py ./
+
+ENV RTSP_URL=rtsp://mediamtx:8554/traffic
+
+CMD ["python", "cpu_pipeline.py"]

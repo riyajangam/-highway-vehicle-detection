@@ -1,0 +1,10 @@
+[property]
+enable=1
+config-width=1920
+config-height=1080
+
+[line-crossing-stream-0]
+enable=1
+line-crossing-Ids=1
+line-crossing-line-1=500;540;1420;540
+class-id=-1
